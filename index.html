@@ -9,43 +9,282 @@
         body { font-family: 'Segoe UI', sans-serif; background: #05050a; color: white; display: flex; height: 100vh; overflow: hidden; }
         
         /* Sidebar Navigation */
-        nav { width: 250px; background: #0f0f1a; border-right: 2px solid #222; display: flex; flex-direction: column; padding: 20px; }
-        nav h1 { font-size: 1.5rem; margin-bottom: 30px; background: linear-gradient(90deg, #00f2fe, #ff00de); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .nav-item { padding: 15px; margin-bottom: 10px; border-radius: 12px; background: #1a1a2e; cursor: pointer; transition: 0.3s; border: 1px solid transparent; }
-        .nav-item:hover { border-color: #00f2fe; background: #252545; }
-        .nav-item.active { background: linear-gradient(45deg, #00f2fe, #ff00de); color: white; }
+        nav { width: 250px; background: #0f0f1a; border-right: 2px solid #222; display: flex; flex-direction: column; padding: 20px; z-index: 10; }
+        nav h1 { font-size: 1.5rem; margin-bottom: 30px; background: linear-gradient(90deg, #00f2fe, #ff00de); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; letter-spacing: 1px; }
+        .nav-item { padding: 15px; margin-bottom: 10px; border-radius: 12px; background: #1a1a2e; cursor: pointer; transition: 0.3s; border: 1px solid transparent; color: #aaa; }
+        .nav-item:hover { border-color: #00f2fe; background: #252545; color: white; }
+        .nav-item.active { background: linear-gradient(45deg, #00f2fe, #ff00de); color: white; border-color: transparent; box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3); }
 
         /* Main Content Area */
-        main { flex-grow: 1; display: flex; flex-direction: column; background: radial-gradient(circle at center, #1a1a2e 0%, #05050a 100%); }
-        header { padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; }
-        .game-frame { flex-grow: 1; border: none; width: 100%; height: 100%; }
+        main { flex-grow: 1; display: flex; flex-direction: column; background: radial-gradient(circle at center, #1a1a2e 0%, #05050a 100%); position: relative; }
+        header { padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; background: rgba(15, 15, 26, 0.8); backdrop-filter: blur(10px); }
+        .game-frame { flex-grow: 1; border: none; width: 100%; height: 100%; transition: opacity 0.3s ease; }
         
-        .placeholder { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 1.2rem; color: #666; }
+        #current-title { font-size: 1.2rem; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
     </style>
 </head>
 <body>
 
-    <nav>
+    <nav id="sidebar">
         <h1>GAME HUB</h1>
-        <div class="nav-item active" onclick="loadGame('rng-game.html')">Neon RNG Game</div>
-        <div class="nav-item" onclick="alert('Coming soon!')">Space Explorer</div>
-        <div class="nav-item" onclick="alert('Coming soon!')">Pixel Quest</div>
+        <div class="nav-item active" onclick="loadRNGGame(this)">Neon RNG Game</div>
+        <div class="nav-item" onclick="loadReactionGame(this)">Reflex Tester</div>
+        <div class="nav-item" onclick="loadOrbitIO(this)">Orbit.io</div>
+        <div class="nav-item" onclick="alert('Coming soon!')">Clicker Game</div>
+        <div class="nav-item" onclick="alert('Coming soon!')">CPS Test</div>
     </nav>
 
     <main>
         <header>
             <h2 id="current-title">Neon RNG Roller</h2>
-            <div style="font-size: 0.9rem; color: #aaa;">Status: Online</div>
+            <div style="font-size: 0.9rem; color: #aaa;">Status: <span id="status" style="color: #00f2fe; font-weight: bold;">ONLINE</span></div>
         </header>
-        <!-- The Game is loaded here -->
-        <iframe src="rng-game.html" id="game-viewport" class="game-frame"></iframe>
+        <iframe id="game-viewport" class="game-frame"></iframe>
     </main>
 
     <script>
-        function loadGame(url) {
-            document.getElementById('game-viewport').src = url;
-            // Add 'active' class logic here if you add more games
+        const iframe = document.getElementById('game-viewport');
+        const titleText = document.getElementById('current-title');
+
+        // Helper function for transitions and active tabs
+        function updateFrame(code, title, element) {
+            iframe.style.opacity = '0';
+            setTimeout(() => {
+                iframe.src = "";
+                iframe.srcdoc = code; // Load embedded code directly
+                titleText.innerText = title;
+                iframe.style.opacity = '1';
+            }, 250);
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
         }
+
+        // GAME: NEON RNG (Embedded Code)
+        function loadRNGGame(element) {
+            const rngCode = `
+                <html>
+                <head>
+                    <style>
+                        :root { --bg-color: transparent; --container-bg: #0f0f1a; --win-zone: #00f2fe; --common: #888; --rare: #ff00de; --epic: #b300ff; --legendary: #ffde00; }
+                        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: white; display: flex; justify-content: center; align-items: center; min-height: 90vh; margin: 0; overflow: hidden; gap: 20px; }
+                        .game-card, .history-card { background: var(--container-bg); padding: 30px; border-radius: 30px; border: 2px solid #222; text-align: center; }
+                        .game-card { width: 450px; } .history-card { width: 250px; height: 500px; display: flex; flex-direction: column; }
+                        #history-list { flex-grow: 1; overflow-y: auto; list-style: none; padding: 0; text-align: left; }
+                        .history-item { padding: 8px 0; border-bottom: 1px solid #1a1a2e; font-size: 0.8rem; }
+                        h1 { font-size: 1.8rem; background: linear-gradient(90deg, #00f2fe, #ff00de); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+                        .viewport { position: relative; width: 100%; height: 100px; background: #000; border: 3px solid #333; border-radius: 15px; overflow: hidden; margin: 20px 0; display: flex; align-items: center; }
+                        .pointer { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 4px; height: 100%; background: var(--win-zone); z-index: 10; box-shadow: 0 0 15px var(--win-zone); }
+                        .strip { display: flex; position: absolute; left: 0; transition: transform 4.5s cubic-bezier(0.1, 0, 0.2, 1); }
+                        .tile { min-width: 120px; height: 100px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; border-right: 1px solid #111; text-transform: uppercase; }
+                        .roll-btn { width: 100%; padding: 15px; margin-top: 10px; font-size: 1.1rem; font-weight: bold; border-radius: 50px; border: none; cursor: pointer; background: linear-gradient(45deg, #00f2fe, #ff00de); color: white; }
+                        .bar-bg { background: #1a1a2e; height: 10px; border-radius: 10px; margin-top: 5px; overflow: hidden; }
+                        #bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #00f2fe, #ff00de); transition: width 0.4s; }
+                        .t-common { color: var(--common); } .t-rare { color: var(--rare); } .t-epic { color: var(--epic); } .t-legendary { color: var(--legendary); text-shadow: 0 0 10px var(--legendary); }
+                    </style>
+                </head>
+                <body>
+                    <div class="game-card"><h1>RNG GAME</h1><div class="viewport"><div class="pointer"></div><div id="strip" class="strip"></div></div>
+                        <div id="status">Ready?</div><button id="roll-btn" class="roll-btn" onclick="startRoll()">SPIN</button>
+                        <div style="margin-top:20px; text-align:left; font-size:0.7rem;">PITY PROGRESS <span id="pity-count" style="float:right">0/10</span><div class="bar-bg"><div id="bar-fill"></div></div></div>
+                    </div>
+                    <div class="history-card"><h3>History</h3><ul id="history-list"></ul></div>
+                    <script>
+                        const strip = document.getElementById('strip');
+                        const hList = document.getElementById('history-list');
+                        const rarities = [{name:'Common', class:'t-common', chance:75}, {name:'Rare', class:'t-rare', chance:20}, {name:'Epic', class:'t-epic', chance:4.9}, {name:'LEGENDARY', class:'t-legendary', chance:0.1}];
+                        let rollCount = parseInt(localStorage.getItem('pityCount')) || 0;
+                        let rollHistory = JSON.parse(localStorage.getItem('neonRngHistory')) || [];
+                        function updateUI() {
+                            document.getElementById('bar-fill').style.width = (rollCount * 10) + "%";
+                            document.getElementById('pity-count').textContent = rollCount + "/10";
+                            hList.innerHTML = ''; rollHistory.forEach(item => {
+                                const li = document.createElement('li'); li.className = 'history-item ' + item.class; li.textContent = item.name; hList.prepend(li);
+                            });
+                        }
+                        updateUI();
+                        function startRoll() {
+                            document.getElementById('roll-btn').disabled = true;
+                            const isPity = (rollCount >= 9);
+                            strip.innerHTML = ''; strip.style.transition = 'none'; strip.style.transform = 'translateX(0px)';
+                            const winningIndex = 35;
+                            const winner = (() => {
+                                let rand = Math.random() * 100;
+                                if(isPity) rand = Math.min(rand, Math.random()*100, Math.random()*100);
+                                let c = 0; for(let r of rarities) { c+=r.chance; if(rand<=c) return r; } return rarities;
+                            })();
+                            for(let i=0; i<45; i++) {
+                                const t = document.createElement('div'); t.className = 'tile';
+                                let r = (i === winningIndex) ? winner : rarities[Math.floor(Math.random()*4)];
+                                t.innerHTML = r.name; t.classList.add(r.class); strip.appendChild(t);
+                            }
+                            setTimeout(() => {
+                                strip.style.transition = 'transform 4.5s cubic-bezier(0.1, 0, 0.2, 1)';
+                                strip.style.transform = "translateX(-" + (winningIndex * 120 - 150) + "px)";
+                            }, 50);
+                            setTimeout(() => {
+                                document.getElementById('roll-btn').disabled = false;
+                                document.getElementById('status').innerHTML = "Landed: " + winner.name;
+                                rollHistory.push(winner); if(rollHistory.length > 20) rollHistory.shift();
+                                rollCount = isPity ? 0 : rollCount + 1;
+                                localStorage.setItem('neonRngHistory', JSON.stringify(rollHistory));
+                                localStorage.setItem('pityCount', rollCount); updateUI();
+                            }, 4600);
+                        }
+                    <\/script>
+                </body>
+                </html>`;
+            updateFrame(rngCode, "Neon RNG Roller", element);
+        }
+
+        // GAME: REFLEX TESTER (Embedded Code)
+        function loadReactionGame(element) {
+            const reactionCode = `
+                <html>
+                <head>
+                    <style>
+                        body { background: transparent; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 90vh; margin: 0; font-family: 'Segoe UI', sans-serif; }
+                        #box { width: 400px; height: 250px; background: #1a1a2e; border: 2px solid #333; border-radius: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.5rem; transition: 0.2s; user-select: none; }
+                        .waiting { border-color: #ff00de !important; color: #ff00de; box-shadow: 0 0 20px rgba(255,0,222,0.2); }
+                        .ready { background: #00f2fe !important; color: #05050a; box-shadow: 0 0 40px #00f2fe; }
+                        span { color: #00f2fe; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    <div id="box">Click to Start</div>
+                    <div style="margin-top: 30px; display: flex; gap: 30px;">
+                        <p>Time: <span id="cur">0</span>ms</p><p>Best: <span id="best">--</span>ms</p>
+                    </div>
+                    <script>
+                        const box = document.getElementById('box');
+                        const bestDisp = document.getElementById('best');
+                        let state = 'START', start, timer;
+                        let best = localStorage.getItem('reflexBest') || Infinity;
+                        if(best !== Infinity) bestDisp.textContent = best;
+                        box.onclick = () => {
+                            if (state === 'START') {
+                                state = 'WAITING'; box.textContent = 'Wait...'; box.className = 'waiting';
+                                timer = setTimeout(() => {
+                                    state = 'READY'; box.textContent = 'NOW!'; box.className = 'ready'; start = Date.now();
+                                }, Math.random() * 3000 + 2000);
+                            } else if (state === 'WAITING') {
+                                clearTimeout(timer); state = 'START'; box.textContent = 'Too Early!'; box.className = '';
+                            } else if (state === 'READY') {
+                                const score = Date.now() - start; state = 'START'; box.textContent = 'Go Again'; box.className = '';
+                                document.getElementById('cur').textContent = score;
+                                if (score < best) { best = score; bestDisp.textContent = best; localStorage.setItem('reflexBest', best); }
+                            }
+                        };
+                    <\/script>
+                </body>
+                </html>`;
+            updateFrame(reactionCode, "Reflex Tester", element);
+        }
+
+        // GAME: ORBIT.IO (Embedded Code with AI Logic)
+        function loadOrbitIO(element) {
+            const orbitCode = `
+                <html>
+                <head>
+                    <style>
+                        body { margin: 0; background: #05050a; color: white; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+                        canvas { display: block; cursor: none; }
+                        #ui { position: absolute; top: 20px; left: 20px; pointer-events: none; }
+                        .stat { font-size: 24px; font-weight: bold; color: #00f2fe; text-shadow: 0 0 10px #00f2fe; }
+                        #leaderboard { position: absolute; top: 20px; right: 20px; background: rgba(15, 15, 26, 0.8); padding: 15px; border-radius: 10px; border: 1px solid #333; width: 180px; }
+                        #leaderboard h3 { margin: 0 0 10px 0; font-size: 14px; color: #ff00de; text-align: center; }
+                        .lb-item { font-size: 13px; display: flex; justify-content: space-between; margin-bottom: 5px; }
+                        #minimap { position: absolute; bottom: 20px; right: 20px; width: 150px; height: 150px; background: rgba(15, 15, 26, 0.8); border: 2px solid #333; border-radius: 10px; }
+                    </style>
+                </head>
+                <body>
+                    <div id="ui"><div class="stat">MASS: <span id="massDisplay">20</span></div></div>
+                    <div id="leaderboard"><h3>LEADERBOARD</h3><div id="lb-content"></div></div>
+                    <canvas id="minimap"></canvas>
+                    <canvas id="gameCanvas"></canvas>
+                    <script>
+                        // Wrapped in window.onload for stability inside the iframe srcdoc
+                        window.onload = function() {
+                            const canvas = document.getElementById('gameCanvas'); const ctx = canvas.getContext('2d'); const mCanvas = document.getElementById('minimap'); const mCtx = mCanvas.getContext('2d'); const lbContent = document.getElementById('lb-content'); const massDisplay = document.getElementById('massDisplay');
+                            const WORLD_SIZE = 4000; const BOT_NAMES = ["Sparky", "Nebula", "Valkyrie", "Maverick", "Shadow", "Zenith", "Blip", "Nova", "Pixel", "Droid", "Hunter", "Ghost"];
+                            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+                            let player = { name: "YOU", x: WORLD_SIZE/2, y: WORLD_SIZE/2, radius: 20, color: '#ff00de', speed: 5 };
+                            let foods = []; let bots = []; let mouse = { x: canvas.width/2, y: canvas.height/2 }; let camera = { x: 0, y: 0 };
+                            for(let i=0; i<400; i++) spawnFood(); for(let i=0; i<15; i++) spawnBot();
+                            function spawnFood() { foods.push({ x: Math.random() * WORLD_SIZE, y: Math.random() * WORLD_SIZE, radius: 6, color: \`hsl(\${Math.random() * 360}, 100%, 60%)\` }); }
+                            function spawnBot() { bots.push({ x: Math.random() * WORLD_SIZE, y: Math.random() * WORLD_SIZE, radius: Math.random() * 20 + 15, color: '#00f2fe', name: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)], speed: 3.5, targetX: Math.random() * WORLD_SIZE, targetY: Math.random() * WORLD_SIZE }); }
+                            window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+                            function update() {
+                                let dx = mouse.x - (canvas.width/2); let dy = mouse.y - (canvas.height/2); let distance = Math.sqrt(dx*dx + dy*dy);
+                                if (distance > 10) { let slow = Math.max(1, player.radius / 30); player.x += (dx/distance) * (player.speed/slow); player.y += (dy/distance) * (player.speed/slow); }
+                                bots.forEach(bot => {
+                                    let targets = [...foods];
+                                    if (player.radius < bot.radius - 5) targets.push(player);
+                                    bots.forEach(other => { if (other !== bot && other.radius < bot.radius - 5) targets.push(other); });
+                                    let closestTarget = null; let minDist = Infinity;
+                                    targets.forEach(t => { let d = Math.sqrt((bot.x - t.x)**2 + (bot.y - t.y)**2); if (d < minDist) { minDist = d; closestTarget = t; } });
+                                    if (closestTarget) { bot.targetX = closestTarget.x; bot.targetY = closestTarget.y; } 
+                                    else if (Math.random() < 0.01) { bot.targetX = Math.random() * WORLD_SIZE; bot.targetY = Math.random() * WORLD_SIZE; }
+                                    let bdx = bot.targetX - bot.x; let bdy = bot.targetY - bot.y; let bdist = Math.sqrt(bdx*bdx + bdy*bdy);
+                                    if(bdist > 5) { bot.x += (bdx/bdist) * (bot.speed / Math.max(1, bot.radius/30)); bot.y += (bdy/bdist) * (bot.speed / Math.max(1, bot.radius/30)); }
+                                });
+                                [player, ...bots].forEach(entity => {
+                                    for (let i = foods.length - 1; i >= 0; i--) {
+                                        if(Math.sqrt((entity.x-foods[i].x)**2 + (entity.y-foods[i].y)**2)  entity2.radius + 5) {
+                                                entity1.radius += entity2.radius / 2;
+                                                if (entity2 === player) { alert("Game Over! Eaten by " + entity1.name); player.radius = 20; }
+                                                else { bots.splice(bots.indexOf(entity2), 1); spawnBot(); }
+                                            } else if (entity2.radius > entity1.radius + 5) {
+                                                entity2.radius += entity1.radius / 2;
+                                                if (entity1 === player) { alert("Game Over! Eaten by " + entity2.name); player.radius = 20; }
+                                                else { bots.splice(bots.indexOf(entity1), 1); spawnBot(); i--; }
+                                            }
+                                        }
+                                    }
+                                }
+                                player.x = Math.max(player.radius, Math.min(WORLD_SIZE-player.radius, player.x)); player.y = Math.max(player.radius, Math.min(WORLD_SIZE-player.radius, player.y));
+                                camera.x = player.x - canvas.width/2; camera.y = player.y - canvas.height/2;
+                                updateLeaderboard();
+                            }
+                            function updateLeaderboard() {
+                                let all = [...bots, player].sort((a, b) => b.radius - a.radius).slice(0, 5);
+                                lbContent.innerHTML = all.map((u, i) => \`<div class="lb-item" style="color:\${u.name === 'YOU' ? '#ff00de' : 'white'}"><span>\${i+1}. \${u.name}</span><span>\${Math.floor(u.radius)}</span></div>\`).join('');
+                            }
+                            function draw() {
+                                ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.save(); ctx.translate(-camera.x, -camera.y);
+                                ctx.beginPath(); ctx.strokeStyle = '#1a1a2e';
+                                for(let i=0; i<=WORLD_SIZE; i+=100) { ctx.moveTo(i,0); ctx.lineTo(i,WORLD_SIZE); ctx.moveTo(0,i); ctx.lineTo(WORLD_SIZE,i); }
+                                ctx.stroke();
+                                ctx.strokeStyle = '#333'; ctx.lineWidth = 10; ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+                                foods.forEach(f => { ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, Math.PI*2); ctx.fillStyle = f.color; ctx.fill(); });
+                                bots.forEach(b => { 
+                                    ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI*2); ctx.fillStyle = b.color; ctx.fill(); 
+                                    ctx.fillStyle = "white"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+                                    ctx.fillText(b.name, b.x, b.y - b.radius - 5);
+                                });
+                                ctx.beginPath(); ctx.arc(player.x, player.y, player.radius, 0, Math.PI*2);
+                                ctx.fillStyle = player.color; ctx.shadowBlur = 15; ctx.shadowColor = player.color; ctx.fill();
+                                ctx.fillStyle = "white"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center";
+                                ctx.fillText(player.name, player.x, player.y - player.radius - 5);
+                                ctx.restore(); drawMinimap();
+                            }
+                            function drawMinimap() {
+                                mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+                                let s = mCanvas.width/WORLD_SIZE;
+                                mCtx.fillStyle = '#ff00de'; mCtx.beginPath(); mCtx.arc(player.x*s, player.y*s, 3, 0, Math.PI*2); mCtx.fill();
+                                mCtx.fillStyle = '#00f2fe'; bots.forEach(b => { mCtx.beginPath(); mCtx.arc(b.x*s, b.y*s, 2, 0, Math.PI*2); mCtx.fill(); });
+                            }
+                            function gameLoop() { update(); draw(); requestAnimationFrame(gameLoop); }
+                            window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+                            gameLoop();
+                        }; // End of window.onload
+                    <\/script>
+                </body>
+                </html>`;
+            updateFrame(orbitCode, "Orbit.io", element);
+        }
+        
+        window.onload = () => loadRNGGame(document.querySelector('.nav-item'));
     </script>
 </body>
 </html>
+
