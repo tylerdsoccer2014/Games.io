@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RNG Game</title>
+    <style>
+        :root {
+            --bg-color: #05050a;
+            --container-bg: #0f0f1a;
+            --win-zone: #00f2fe;
+            --common: #888;
+            --rare: #ff00de;
+            --epic: #b300ff;
+            --legendary: #ffde00;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            gap: 20px;
+        }
+
+        .game-card, .history-card {
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 30px;
+            border: 2px solid #222;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+        .game-card { width: 450px; transition: all 0.3s ease; }
+        .history-card { width: 300px; height: 600px; padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
+        .history-card h2 { margin-top: 0; color: var(--win-zone); font-size: 1.2rem; }
+
+        #history-list { flex-grow: 1; overflow-y: auto; list-style: none; padding: 0; margin: 0; text-align: left; font-size: 0.9rem; }
+        .history-item { padding: 8px 0; border-bottom: 1px solid #1a1a2e; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+        .pity-active { border-color: var(--legendary); box-shadow: 0 0 40px rgba(255, 222, 0, 0.2); }
+        h1 { font-size: 2.2rem; margin-top: 0; background: linear-gradient(90deg, #00f2fe, #ff00de); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 2px; }
+        .viewport { position: relative; width: 100%; height: 120px; background: #000; border: 3px solid #333; border-radius: 15px; overflow: hidden; margin: 20px 0; display: flex; align-items: center; }
+        .pointer { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 4px; height: 100%; background: var(--win-zone); z-index: 10; box-shadow: 0 0 15px var(--win-zone); }
+        .strip { display: flex; position: absolute; left: 0; transition: transform 4.5s cubic-bezier(0.1, 0, 0.2, 1); }
+        .tile { min-width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.9rem; border-right: 1px solid #111; text-transform: uppercase; }
+        .roll-btn { width: 100%; padding: 18px; margin-top: 20px; font-size: 1.3rem; font-weight: bold; border-radius: 50px; border: none; cursor: pointer; background: linear-gradient(45deg, #00f2fe, #ff00de); color: white; transition: 0.2s; box-shadow: 0 5px 15px rgba(255, 0, 222, 0.3); }
+        .roll-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pity-wrap { margin-top: 25px; text-align: left; }
+        .bar-bg { background: #1a1a2e; height: 12px; border-radius: 10px; border: 1px solid #333; overflow: hidden; margin-top: 5px; }
+        #bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #00f2fe, #ff00de); transition: width 0.4s ease; }
+        .lucky-banner { color: var(--legendary); font-weight: bold; height: 20px; font-size: 0.9rem; visibility: hidden; margin-bottom: 5px; }
+        .t-common { color: var(--common); }
+        .t-rare { color: var(--rare); text-shadow: 0 0 10px var(--rare); }
+        .t-epic { color: var(--epic); text-shadow: 0 0 10px var(--epic); }
+        .t-legendary { color: var(--legendary); text-shadow: 0 0 15px var(--legendary); }
+        #status { height: 30px; margin-top: 15px; font-weight: 500; }
+    </style>
+</head>
+<body>
+
+    <div class="game-card" id="card">
+        <div id="lucky-text" class="lucky-banner">✨ 3X LUCK (PITY) ACTIVE ✨</div>
+        <h1>RNG GAME</h1>
+        
+        <div class="viewport">
+            <div class="pointer"></div>
+            <div id="strip" class="strip"></div>
+        </div>
+
+        <div id="status">Ready to Spin?</div>
+        <button id="roll-btn" class="roll-btn" onclick="startRoll()">SPIN</button>
+
+        <div class="pity-wrap">
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #666;">
+                <span>PITY PROGRESS</span>
+                <span id="pity-count">0 / 10</span>
+            </div>
+            <div class="bar-bg">
+                <div id="bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="history-card">
+        <h2>Roll History</h2>
+        <ul id="history-list"></ul>
+    </div>
+
+    <script>
+        const strip = document.getElementById('strip');
+        const btn = document.getElementById('roll-btn');
+        const status = document.getElementById('status');
+        const bar = document.getElementById('bar-fill');
+        const pityLabel = document.getElementById('pity-count');
+        const card = document.getElementById('card');
+        const luckyText = document.getElementById('lucky-text');
+        const historyList = document.getElementById('history-list');
+
+        let rollCount = 0;
+        const TILE_WIDTH = 120;
+        let rollHistory = JSON.parse(localStorage.getItem('neonRngHistory')) || [];
+
+        const rarities = [
+            { name: 'Common', class: 't-common', chance: 75 },
+            { name: 'Rare', class: 't-rare', chance: 20 },
+            { name: 'Epic', class: 't-epic', chance: 4.9 },
+            { name: 'LEGENDARY', class: 't-legendary', chance: 0.1 }
+        ];
+
+        function displayHistory() {
+            historyList.innerHTML = '';
+            rollHistory.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'history-item ' + item.class;
+                li.textContent = item.name;
+                historyList.prepend(li);
+            });
+        }
+        displayHistory();
+
+        function calculateWinner(isPity) {
+            let rand = Math.random() * 100;
+            if (isPity) { rand = Math.min(rand, Math.random() * 100, Math.random() * 100); }
+            let cumulative = 0;
+            for (let r of rarities) {
+                cumulative += r.chance;
+                if (rand <= cumulative) return r;
+            }
+            return rarities[0];
+        }
+
+        function startRoll() {
+            btn.disabled = true;
+            status.textContent = "Rolling... 🤞";
+            
+            const isPity = (rollCount >= 9);
+            
+            strip.innerHTML = '';
+            strip.style.transition = 'none';
+            strip.style.transform = 'translateX(0px)';
+            
+            const totalTiles = 40; 
+            const winningIndex = 35; 
+            const winner = calculateWinner(isPity);
+
+            for (let i = 0; i < totalTiles; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                let r = (i === winningIndex) ? winner : rarities[Math.floor(Math.random() * rarities.length)];
+                tile.innerHTML = r.name;
+                tile.classList.add(r.class);
+                strip.appendChild(tile);
+            }
+
+            setTimeout(() => {
+                const centerOffset = (document.querySelector('.viewport').offsetWidth / 2);
+                const landingPosition = (winningIndex * TILE_WIDTH) + (TILE_WIDTH / 2) - centerOffset;
+                
+                strip.style.transition = 'transform 4.5s cubic-bezier(0.1, 0, 0.2, 1)';
+                strip.style.transform = `translateX(-${landingPosition}px)`;
+            }, 50);
+
+            setTimeout(() => {
+                status.innerHTML = `Landed on: <span class="${winner.class}">${winner.name}</span>`;
+                btn.disabled = false;
+                
+                rollHistory.unshift(winner);
+                if (rollHistory.length > 20) rollHistory.pop();
+                localStorage.setItem('neonRngHistory', JSON.stringify(rollHistory));
+                displayHistory();
+
+                if (isPity) {
+                    rollCount = 0;
+                    card.classList.remove('pity-active');
+                    luckyText.style.visibility = "hidden";
+                } else {
+                    rollCount++;
+                }
+
+                bar.style.width = (rollCount * 10) + "%";
+                pityLabel.textContent = `${rollCount} / 10`;
+
+                if (rollCount === 9) {
+                    card.classList.add('pity-active');
+                    luckyText.style.visibility = "visible";
+                }
+            }, 4600);
+        }
+    </script>
+</body>
+</html>
